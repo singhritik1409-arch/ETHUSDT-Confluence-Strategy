@@ -1,0 +1,59 @@
+name: Gold Donchian deep-dive
+
+on:
+  push:
+    branches: [multi-market-research]
+    paths:
+      - "research_lab/gold_donchian_study.py"
+      - ".github/workflows/gold-donchian-study.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gold-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: multi-market-research
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy pandas yfinance
+      - name: Download gold continuous futures proxy
+        run: |
+          mkdir -p data/research
+          python - <<'PY'
+          import yfinance as yf
+          import pandas as pd
+          raw = yf.download("GC=F", start="2000-01-01", interval="1d",
+                            auto_adjust=False, progress=False, actions=False, threads=False)
+          if raw.empty:
+              raise SystemExit("Yahoo Finance returned no GC=F history")
+          if isinstance(raw.columns, pd.MultiIndex):
+              raw.columns = raw.columns.get_level_values(0)
+          raw = raw.reset_index()
+          raw.columns = [str(c).lower().replace(" ", "_") for c in raw.columns]
+          date_col = "date" if "date" in raw.columns else "timestamp"
+          out = pd.DataFrame({
+              "timestamp": pd.to_datetime(raw[date_col], utc=True),
+              "open": raw["open"], "high": raw["high"], "low": raw["low"],
+              "close": raw["close"], "volume": raw["volume"]
+          }).dropna(subset=["open","high","low","close"])
+          out.to_csv("data/research/cme_gold_continuous_proxy.csv", index=False)
+          print(f"Downloaded {len(out)} daily bars: {out.timestamp.min()} to {out.timestamp.max()}")
+          PY
+      - name: Run Gold Donchian study
+        run: python -m research_lab.gold_donchian_study
+      - name: Upload gold research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-donchian-deep-dive
+          path: |
+            data/research/cme_gold_continuous_proxy.csv
+            results/gold_donchian/
+          if-no-files-found: error
