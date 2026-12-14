@@ -58,3 +58,67 @@ The included CSV contains 21 closed trades: 7 winners (33.33% win rate), net P&L
 ## Disclaimer
 
 For education and quantitative research only. Not financial, investment, or trading advice. Leveraged derivatives involve substantial risk, including loss of all capital.
+
+
+---
+
+# Multi-Market Research: Gold & Bitcoin
+
+The `multi-market-research` branch also contains a separate daily trend-following research programme comparing Donchian breakouts, SMA trend filters, multi-lookback ensembles, and volatility targeting on Gold and Bitcoin proxies.
+
+> **Research status:** exploratory historical backtests only. These results are not a live-trading recommendation and do not establish a robust, deployable edge. The BTC final chronological holdout is particularly weak.
+
+## Research reports
+
+1. [Multi-market preliminary report](results/MULTI_MARKET_PRELIMINARY_REPORT.md)
+2. [Gold Donchian deep dive](results/GOLD_DONCHIAN_DEEP_DIVE.md)
+3. [Gold and BTC: Donchian versus SMA](results/GOLD_BTC_DONCHIAN_VS_SMA_RESEARCH.md)
+4. [Gold and BTC: Donchian ensemble and volatility targeting](results/GOLD_BTC_ENSEMBLE_VOLTARGET_REPORT.md)
+
+## Reproducible research code
+
+- `research_lab/gold_btc_ensemble_voltarget.py` — multi-lookback Donchian ensemble, volatility targeting, chronological design/validation/holdout analysis, and regime diagnostics.
+- `.github/workflows/gold-btc-ensemble-voltarget.yml` — GitHub Actions workflow to run the research and retain its outputs as an artifact.
+
+## Latest experiment snapshot
+
+Data proxies:
+- Gold: Yahoo Finance `GC=F` continuous-futures proxy, 2000-08-30 to 2026-12-14 (6,598 daily bars).
+- Bitcoin: Yahoo Finance `BTC-USD` spot proxy, 2014-09-17 to 2026-12-14 (4,472 daily bars).
+
+Method:
+- Equal-weight long-only Donchian state ensemble: 20/10, 55/20, and 100/20.
+- Volatility target based on trailing 30-day realized volatility: 10% for Gold and 25% for BTC; maximum exposure 1.0x.
+- Signals formed at completed close and applied from the next open; returns measured open-to-next-open.
+- Flat transaction-cost sensitivity from 0 to 20 bps per side.
+- Chronological 60% design / 20% validation / final 20% holdout.
+
+Full-sample results at 10 bps per side:
+
+| Asset / strategy | CAGR | Sharpe | Volatility | Max drawdown |
+|---|---:|---:|---:|---:|
+| Gold — equal-weight ensemble | 3.80% | 0.406 | 10.56% | -22.90% |
+| Gold — volatility-targeted ensemble | 3.18% | 0.509 | 6.59% | -17.02% |
+| Gold — SMA 200 | 7.36% | 0.546 | 15.10% | -40.12% |
+| Gold — buy and hold | 10.50% | 0.637 | 18.31% | -44.80% |
+| BTC — equal-weight ensemble | 48.71% | 1.268 | 36.52% | -44.84% |
+| BTC — volatility-targeted ensemble | 26.70% | 1.475 | 17.01% | -22.16% |
+| BTC — SMA 200 | 54.82% | 1.118 | 50.45% | -69.70% |
+| BTC — buy and hold | 46.10% | 0.907 | 65.84% | -83.38% |
+
+The most important robustness warning is the final 20% BTC holdout: the equal-weight ensemble returned a 3.77% CAGR and the volatility-targeted ensemble -0.62% CAGR (10 bps per side). The strong full-sample BTC statistics therefore should not be treated as evidence of a stable forward edge.
+
+## Important limitations
+
+- `BTC-USD` is a Yahoo spot proxy, not BTCUSDT perpetual futures. The tests do not model perpetual funding, basis, liquidation, or exchange-specific execution.
+- `GC=F` is a Yahoo continuous-futures proxy, not a contract-level COMEX roll and fill reconstruction.
+- Transaction costs are simplified flat assumptions; spread, market impact, taxes, margin, and venue-specific fees are not fully modelled.
+- Regime-conditioned metrics are descriptive diagnostics; interpret them cautiously, especially where regime observations are non-contiguous.
+- No strategy in these reports is validated for live trading. Further independent replication, realistic execution modelling, and genuinely untouched forward testing are required.
+
+## Latest workflow
+
+[Gold/BTC ensemble and volatility-targeting GitHub Actions run](https://github.com/singhritik1409-arch/ETHUSDT-Confluence-Strategy/actions/runs/49353024522)
+
+The run completed successfully. Its artifact contains the downloaded proxy datasets, methodology, metrics, regime metrics, calendar-year returns, component signals, equity curves, and an experiment report. Use the Actions run page to download the artifact ZIP.
+
