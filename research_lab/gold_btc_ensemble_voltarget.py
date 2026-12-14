@@ -131,3 +131,5 @@ def main():
  (OUT/"REPORT.md").write_text("\n".join(lines)+"\n")
  print(df.to_string(index=False))
 if __name__=="__main__": main()
+
+# Workflow trigger refresh: ensemble experiment implementation committed.
