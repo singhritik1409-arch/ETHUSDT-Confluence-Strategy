@@ -1,0 +1,43 @@
+{
+  "crypto_perpetual_example": {
+    "venue": "EXCHANGE_NAME",
+    "symbol": "ETHUSDT",
+    "asset_class": "crypto_perpetual",
+    "quote_currency": "USDT",
+    "contract_multiplier": 1.0,
+    "tick_size": null,
+    "tick_value": null,
+    "commission_bps_per_side": null,
+    "slippage_bps_per_side": null,
+    "funding_rate_series_required": true,
+    "session_calendar": "24/7",
+    "roll_schedule": null
+  },
+  "india_index_futures_example": {
+    "venue": "NSE",
+    "symbol": "NIFTY_FUT",
+    "asset_class": "index_future",
+    "quote_currency": "INR",
+    "contract_multiplier": null,
+    "lot_size": null,
+    "tick_size": null,
+    "tick_value": null,
+    "commission_bps_per_side": null,
+    "exchange_fees_and_taxes_required": true,
+    "session_calendar": "NSE trading calendar",
+    "expiry_and_roll_schedule_required": true
+  },
+  "cme_futures_example": {
+    "venue": "CME_GROUP",
+    "symbol": "CONTRACT_CODE",
+    "asset_class": "exchange_traded_future",
+    "quote_currency": "USD",
+    "contract_multiplier": null,
+    "tick_size": null,
+    "tick_value": null,
+    "commission_per_contract": null,
+    "exchange_fees_required": true,
+    "session_calendar": "Contract-specific CME calendar",
+    "expiry_and_roll_schedule_required": true
+  }
+}
