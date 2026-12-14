@@ -19,7 +19,7 @@ Experimental Python backtest for ETHUSDT USDT-margined perpetual futures on 3-mi
 - `strategy.py` — signal construction, backtest engine, metrics, and chart generation.
 - `fetch_eth3m.py` — downloads public ETHUSDT 3-minute futures klines from Binance; no API key required.
 - `results/trades_eth_3m.csv` — supplied historical trade log (21 trades).
-- `results/equity_curves.webp` — supplied equity-curve chart.
+- Running `strategy.py` generates `eth_3m_confluence.png` in the project root.
 
 Raw candle data is not included; the downloader creates `data/ETHUSDT_3m.csv` locally.
 
@@ -41,7 +41,7 @@ python fetch_eth3m.py
 python strategy.py
 ```
 
-The downloader requests up to 730 days of 3-minute candles from Binance Futures public market data. The backtest prints results for every configured confluence threshold and writes its trade log and chart.
+The downloader requests up to 730 days of 3-minute candles from Binance Futures public market data. The backtest prints results for every configured confluence threshold and writes `trades_eth_3m.csv` and `eth_3m_confluence.png` in the project root. The supplied historical trade log is also included under `results/`.
 
 ## Supplied trade-log snapshot
 
