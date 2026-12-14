@@ -95,6 +95,8 @@ def main() -> None:
                 "crypto_ethusdt_binance_usdm_perpetual": "ETHUSDT"}
     for name, symbol in universe.items():
         try:
+            source_label = "Binance USD-M perpetual futures"
+            proxy_label = "Binance USD-M perpetual"
             if name.startswith("crypto_"):
                 try:
                     frame = binance_daily(symbol, args.start)
@@ -106,13 +108,15 @@ def main() -> None:
                     frame = yahoo_daily(yahoo_symbol, args.start)
                     name = name.replace("_binance_usdm_perpetual", "_yahoo_spot_proxy")
                     symbol = yahoo_symbol
+                    source_label = "Yahoo Finance spot history"
+                    proxy_label = "Yahoo spot proxy, not perpetual futures"
             else:
                 frame = yahoo_daily(symbol, args.start)
                 if name == "cme_crude_continuous_proxy":
                     # CL continuous series contains the April 2020 negative-price
                     # episode; simple percentage returns are invalid across zero.
-                    nonpositive = frame.index[frame["close"] <= 0]
-                    if len(nonpositive):
+                    nonpositive = frame.loc[frame["close"] <= 0, "timestamp"]
+                    if not nonpositive.empty:
                         last_nonpositive = nonpositive.max()
                         frame = frame.loc[frame["timestamp"] > last_nonpositive].copy()
                         print(f"[INFO] Trimmed {symbol} through last non-positive close ({last_nonpositive})")
@@ -123,10 +127,11 @@ def main() -> None:
                 "first_timestamp": str(frame["timestamp"].min()),
                 "last_timestamp": str(frame["timestamp"].max()),
                 "path": str(path.relative_to(ROOT)),
-                "source": "Binance USD-M public klines" if name.startswith("crypto_") else "Yahoo Finance",
-                "proxy_warning": ("NSE cash index, not futures" if name.startswith("india_")
+                "source": source_label if name.startswith("crypto_") else "Yahoo Finance",
+                "proxy_warning": (proxy_label if name.startswith("crypto_")
+                                  else "NSE cash index, not futures" if name.startswith("india_")
                                   else "Yahoo continuous-futures symbol; contract rolls/specifications not independently reconstructed"
-                                  if name.startswith("cme_") else "USD-M perpetual futures"),
+                                  if name.startswith("cme_") else "Daily price proxy"),
             })
             print(f"[OK] {name}: {len(frame):,} rows")
         except Exception as exc:
