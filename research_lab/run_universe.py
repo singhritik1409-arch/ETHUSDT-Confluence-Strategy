@@ -29,11 +29,12 @@ def main() -> None:
             split = int(len(df) * 0.70)
             # Warm up indicators on pre-holdout history, but score only holdout.
             holdout = df.iloc[split - 250:].copy()
+            bars_per_year = 365 if path.stem.startswith("crypto_") else 252
             for strategy in ("donchian", "mean_reversion"):
                 for cost in (2.0, 5.0):
                     result, metrics = run_backtest(
                         holdout, strategy=strategy, cost_bps=cost,
-                        slippage_bps=2.0, bars_per_year=252)
+                        slippage_bps=2.0, bars_per_year=bars_per_year)
                     scored = result.iloc[250:].copy()
                     if scored.empty:
                         raise ValueError("Insufficient holdout bars after indicator warmup")
@@ -52,12 +53,13 @@ def main() -> None:
                         "holdout_return_pct": round(float(equity.iloc[-1] - 1) * 100, 3),
                         "holdout_max_drawdown_pct": round(float(dd.min()) * 100, 3),
                         "holdout_exposure_pct": round(float((scored["position_next_bar"] != 0).mean()) * 100, 2),
-                        "holdout_sharpe_daily": (
-                            round(float(scored["net_return"].mean() / scored["net_return"].std(ddof=1) * (252 ** 0.5)), 3)
+                        "holdout_sharpe_annualized": (
+                            round(float(scored["net_return"].mean() / scored["net_return"].std(ddof=1) * (bars_per_year ** 0.5)), 3)
                             if scored["net_return"].std(ddof=1) > 0 else None),
                         "source_proxy": ("NSE cash index, not futures" if path.stem.startswith("india_")
                                          else "Yahoo continuous futures proxy" if path.stem.startswith("cme_")
-                                         else "Binance USD-M perpetual"),
+                                         else "Yahoo spot proxy, not perpetual futures" if "yahoo_spot_proxy" in path.stem
+                                         else "Binance USD-M perpetual futures"),
                     }
                     rows.append(row)
                     scored.assign(equity=equity).to_csv(
@@ -71,7 +73,7 @@ def main() -> None:
         "strategies": ["donchian", "mean_reversion"],
         "cost_scenarios_bps": [4.0, 7.0],
         "slippage_bps": 2.0,
-        "annualization": "252 daily bars; proxy markets have differing calendars",
+        "annualization": "365 daily bars for crypto; 252 daily bars for exchange-session markets",
         "warning": "Preliminary bar-close research. Not exchange-accurate futures/options simulation.",
         "parameters_optimized": False
     }, indent=2))
