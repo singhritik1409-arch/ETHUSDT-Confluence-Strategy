@@ -115,7 +115,7 @@ def main() -> None:
                 if name == "cme_crude_continuous_proxy":
                     # CL continuous series contains the April 2020 negative-price
                     # episode; simple percentage returns are invalid across zero.
-                    nonpositive = frame.loc[frame["close"] <= 0, "timestamp"]
+                    nonpositive = frame.loc[(frame[["open", "high", "low", "close"]] <= 0).any(axis=1), "timestamp"]
                     if not nonpositive.empty:
                         last_nonpositive = nonpositive.max()
                         frame = frame.loc[frame["timestamp"] > last_nonpositive].copy()
