@@ -1,0 +1,35 @@
+name: Multi-market historical research
+
+on:
+  push:
+    branches: [multi-market-research]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: multi-market-research
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy pandas matplotlib requests yfinance
+      - name: Download public daily data
+        run: python -m research_lab.download_market_data --start 2018-01-01
+      - name: Run historical holdout backtests
+        run: python -m research_lab.run_universe
+      - name: Upload datasets and results
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-market-historical-research
+          path: |
+            data/research/
+            results/multi_market/
+          if-no-files-found: error
