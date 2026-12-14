@@ -1,0 +1,49 @@
+name: Gold BTC ensemble and volatility targeting
+on:
+  push:
+    branches: [multi-market-research]
+    paths:
+      - "research_lab/gold_btc_ensemble_voltarget.py"
+      - ".github/workflows/gold-btc-ensemble-voltarget.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: multi-market-research
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy pandas yfinance
+      - name: Download daily proxy data
+        run: |
+          mkdir -p data/research
+          python - <<'PY'
+          import yfinance as yf, pandas as pd
+          for symbol,name,start in [("GC=F","cme_gold_continuous_proxy","2000-01-01"),("BTC-USD","bitcoin_BTC_USD_spot_proxy","2014-01-01")]:
+              raw=yf.download(symbol,start=start,interval="1d",auto_adjust=False,progress=False,actions=False,threads=False)
+              if raw.empty: raise SystemExit(f"No data for {symbol}")
+              if isinstance(raw.columns,pd.MultiIndex): raw.columns=raw.columns.get_level_values(0)
+              raw=raw.reset_index(); raw.columns=[str(c).lower().replace(" ","_") for c in raw.columns]
+              date="date" if "date" in raw.columns else "timestamp"
+              out=pd.DataFrame({"timestamp":pd.to_datetime(raw[date],utc=True),"open":raw["open"],"high":raw["high"],"low":raw["low"],"close":raw["close"],"volume":raw["volume"]}).dropna(subset=["open","high","low","close"])
+              out.to_csv(f"data/research/{name}.csv",index=False)
+              print(symbol,len(out),out.timestamp.min(),out.timestamp.max())
+          PY
+      - name: Run ensemble research
+        run: python -m research_lab.gold_btc_ensemble_voltarget
+      - name: Upload research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-btc-ensemble-voltarget
+          path: |
+            data/research/cme_gold_continuous_proxy.csv
+            data/research/bitcoin_BTC_USD_spot_proxy.csv
+            results/gold_btc_ensemble/
+          if-no-files-found: error
