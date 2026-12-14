@@ -96,9 +96,26 @@ def main() -> None:
     for name, symbol in universe.items():
         try:
             if name.startswith("crypto_"):
-                frame = binance_daily(symbol, args.start)
+                try:
+                    frame = binance_daily(symbol, args.start)
+                except Exception as binance_error:
+                    # Some hosted runners/geographies receive HTTP 451 from Binance.
+                    # Fall back to Yahoo spot history and label it explicitly.
+                    yahoo_symbol = "BTC-USD" if symbol == "BTCUSDT" else "ETH-USD"
+                    print(f"[WARN] Binance unavailable for {symbol}: {binance_error}; using {yahoo_symbol} spot proxy")
+                    frame = yahoo_daily(yahoo_symbol, args.start)
+                    name = name.replace("_binance_usdm_perpetual", "_yahoo_spot_proxy")
+                    symbol = yahoo_symbol
             else:
                 frame = yahoo_daily(symbol, args.start)
+                if name == "cme_crude_continuous_proxy":
+                    # CL continuous series contains the April 2020 negative-price
+                    # episode; simple percentage returns are invalid across zero.
+                    nonpositive = frame.index[frame["close"] <= 0]
+                    if len(nonpositive):
+                        last_nonpositive = nonpositive.max()
+                        frame = frame.loc[frame["timestamp"] > last_nonpositive].copy()
+                        print(f"[INFO] Trimmed {symbol} through last non-positive close ({last_nonpositive})")
             path = DATA / f"{name}.csv"
             frame.to_csv(path, index=False)
             manifest.append({
